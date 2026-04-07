@@ -57,7 +57,7 @@ func (h *Handlers) HandleCreateWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, webhook)
+	writeJSON(w, http.StatusCreated, toWebhookResponse(webhook))
 }
 
 func (h *Handlers) HandleListWebhooks(w http.ResponseWriter, r *http.Request) {
@@ -70,7 +70,7 @@ func (h *Handlers) HandleListWebhooks(w http.ResponseWriter, r *http.Request) {
 	if webhooks == nil {
 		webhooks = []model.Webhook{}
 	}
-	writeJSON(w, http.StatusOK, webhooks)
+	writeJSON(w, http.StatusOK, toWebhookListResponse(webhooks))
 }
 
 func (h *Handlers) HandleGetWebhook(w http.ResponseWriter, r *http.Request) {
@@ -85,7 +85,7 @@ func (h *Handlers) HandleGetWebhook(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to get webhook")
 		return
 	}
-	writeJSON(w, http.StatusOK, webhook)
+	writeJSON(w, http.StatusOK, toWebhookResponse(webhook))
 }
 
 func (h *Handlers) HandleDeactivateWebhook(w http.ResponseWriter, r *http.Request) {
@@ -132,9 +132,9 @@ func (h *Handlers) HandleIngestEvent(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if alreadyExisted {
-		writeJSON(w, http.StatusOK, map[string]interface{}{
-			"event":   event,
-			"message": "event already exists (idempotent)",
+		writeJSON(w, http.StatusOK, IdempotentEventResponse{
+			Event:   toEventResponse(event),
+			Message: "event already exists (idempotent)",
 		})
 		return
 	}
@@ -148,10 +148,10 @@ func (h *Handlers) HandleIngestEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusAccepted, map[string]interface{}{
-		"event":        event,
-		"deliveries":   len(deliveryIDs),
-		"delivery_ids": deliveryIDs,
+	writeJSON(w, http.StatusAccepted, IngestEventResponse{
+		Event:       toEventResponse(event),
+		Deliveries:  len(deliveryIDs),
+		DeliveryIDs: deliveryIDs,
 	})
 }
 
@@ -193,7 +193,7 @@ func (h *Handlers) HandleGetDelivery(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to get delivery")
 		return
 	}
-	writeJSON(w, http.StatusOK, result)
+	writeJSON(w, http.StatusOK, toDeliveryWithAttemptsResponse(result))
 }
 
 func (h *Handlers) HandleListWebhookDeliveries(w http.ResponseWriter, r *http.Request) {
@@ -207,12 +207,13 @@ func (h *Handlers) HandleListWebhookDeliveries(w http.ResponseWriter, r *http.Re
 	if deliveries == nil {
 		deliveries = []model.Delivery{}
 	}
-	writeJSON(w, http.StatusOK, deliveries)
+	writeJSON(w, http.StatusOK, toDeliveryListResponse(deliveries))
 }
 
 // --- URL Validation ---
 
-var privateRanges []*net.IPNet
+// blockedCIDRs is a pseudo-constant: populated once at init, never mutated after.
+var blockedCIDRs []*net.IPNet
 
 func init() {
 	cidrs := []string{
@@ -226,12 +227,12 @@ func init() {
 	}
 	for _, cidr := range cidrs {
 		_, block, _ := net.ParseCIDR(cidr)
-		privateRanges = append(privateRanges, block)
+		blockedCIDRs = append(blockedCIDRs, block)
 	}
 }
 
 func isPrivateIP(ip net.IP) bool {
-	for _, r := range privateRanges {
+	for _, r := range blockedCIDRs {
 		if r.Contains(ip) {
 			return true
 		}

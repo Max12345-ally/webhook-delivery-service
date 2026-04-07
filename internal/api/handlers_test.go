@@ -37,12 +37,12 @@ func TestCreateWebhook_Success(t *testing.T) {
 
 	assert.Equal(t, http.StatusCreated, w.Code)
 
-	var webhook model.Webhook
-	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &webhook))
-	assert.Equal(t, "https://example.com/hook", webhook.URL)
-	assert.Equal(t, []string{"push", "pull_request"}, webhook.EventTypes)
-	assert.True(t, webhook.Active)
-	assert.NotEmpty(t, webhook.ID)
+	var resp WebhookResponse
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+	assert.Equal(t, "https://example.com/hook", resp.URL)
+	assert.Equal(t, []string{"push", "pull_request"}, resp.EventTypes)
+	assert.True(t, resp.Active)
+	assert.NotEmpty(t, resp.ID)
 }
 
 func TestCreateWebhook_Validation(t *testing.T) {
@@ -99,7 +99,7 @@ func TestWebhookLifecycle(t *testing.T) {
 	router.ServeHTTP(w, req)
 	require.Equal(t, http.StatusCreated, w.Code)
 
-	var created model.Webhook
+	var created WebhookResponse
 	json.Unmarshal(w.Body.Bytes(), &created)
 
 	// Get
@@ -119,7 +119,7 @@ func TestWebhookLifecycle(t *testing.T) {
 	w = httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	assert.Equal(t, http.StatusOK, w.Code)
-	var deactivated model.Webhook
+	var deactivated WebhookResponse
 	json.Unmarshal(w.Body.Bytes(), &deactivated)
 	assert.False(t, deactivated.Active)
 }
