@@ -8,6 +8,7 @@ import (
 
 type Config struct {
 	DatabaseURL       string
+	ServerHost        string
 	ServerPort        string
 	WorkerCount       int
 	DeliveryTimeout   time.Duration
@@ -21,6 +22,7 @@ type Config struct {
 func Load() Config {
 	return Config{
 		DatabaseURL:       envOrDefault("DATABASE_URL", "postgres://webhooks:webhooks@localhost:5432/webhooks?sslmode=disable"),
+		ServerHost:        envOrDefault("SERVER_HOST", "0.0.0.0"),
 		ServerPort:        envOrDefault("SERVER_PORT", "8080"),
 		WorkerCount:       envIntOrDefault("WORKER_COUNT", 256),
 		DeliveryTimeout:   envDurationOrDefault("DELIVERY_TIMEOUT", 10*time.Second),

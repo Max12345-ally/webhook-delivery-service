@@ -145,15 +145,15 @@ func FormatRetryTime(t time.Time) *string {
 	return &s
 }
 
-func isSuccess(result DeliveryResult) bool {
+func isSuccess(result Result) bool {
 	return result.StatusCode >= 200 && result.StatusCode < 300 && result.Error == ""
 }
 
-func isPermanentFailure(result DeliveryResult) bool {
+func isPermanentFailure(result Result) bool {
 	return !result.ShouldRetry && !isSuccess(result)
 }
 
-func formatFailureReason(result DeliveryResult) string {
+func formatFailureReason(result Result) string {
 	if result.Error != "" {
 		return result.Error
 	}

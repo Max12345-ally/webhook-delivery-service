@@ -17,8 +17,8 @@ import (
 	"github.com/webhookservice/internal/model"
 )
 
-// DeliveryResult classifies the outcome of an HTTP delivery attempt.
-type DeliveryResult struct {
+// Result classifies the outcome of an HTTP delivery attempt.
+type Result struct {
 	StatusCode   int
 	ResponseBody string
 	Error        string
@@ -50,7 +50,7 @@ func NewEngine(timeout time.Duration) *Engine {
 }
 
 // Deliver sends the event payload to the webhook URL with HMAC signing.
-func (eng *Engine) Deliver(ctx context.Context, webhook *model.Webhook, event *model.Event, deliveryID string) DeliveryResult {
+func (eng *Engine) Deliver(ctx context.Context, webhook *model.Webhook, event *model.Event, deliveryID string) Result {
 	body := event.Payload
 	start := time.Now()
 
@@ -59,7 +59,7 @@ func (eng *Engine) Deliver(ctx context.Context, webhook *model.Webhook, event *m
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, webhook.URL, bytes.NewReader(body))
 	if err != nil {
 		latency := int(time.Since(start).Milliseconds())
-		return DeliveryResult{Error: fmt.Sprintf("build request: %v", err), LatencyMs: latency, ShouldRetry: false}
+		return Result{Error: fmt.Sprintf("build request: %v", err), LatencyMs: latency, ShouldRetry: false}
 	}
 
 	req.Header.Set("Content-Type", "application/json")
@@ -74,12 +74,12 @@ func (eng *Engine) Deliver(ctx context.Context, webhook *model.Webhook, event *m
 
 	if err != nil {
 		slog.Warn("delivery http error", "delivery_id", deliveryID, "url", webhook.URL, "error", err, "latency_ms", latency)
-		return DeliveryResult{Error: err.Error(), LatencyMs: latency, ShouldRetry: true}
+		return Result{Error: err.Error(), LatencyMs: latency, ShouldRetry: true}
 	}
 	defer resp.Body.Close()
 
 	respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-	result := DeliveryResult{
+	result := Result{
 		StatusCode:   resp.StatusCode,
 		ResponseBody: string(respBody),
 		LatencyMs:    latency,
