@@ -28,7 +28,7 @@ func setupTestRouter(t *testing.T) (*store.MockStore, http.Handler) {
 func TestCreateWebhook_Success(t *testing.T) {
 	_, router := setupTestRouter(t)
 
-	body := `{"url":"https://example.com/hook","secret":"my-secret","event_types":["push","pull_request"]}`
+	body := `{"url":"https://example.com/hook","secret":"my-secret-key-1234","event_types":["push","pull_request"]}`
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/webhooks", bytes.NewBufferString(body))
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
@@ -52,9 +52,18 @@ func TestCreateWebhook_Validation(t *testing.T) {
 		name string
 		body string
 	}{
-		{"missing url", `{"secret":"s","event_types":["push"]}`},
+		{"missing url", `{"secret":"abcdefghijklmnop","event_types":["push"]}`},
 		{"missing secret", `{"url":"https://example.com","event_types":["push"]}`},
-		{"invalid url", `{"url":"ftp://example.com","secret":"s","event_types":["push"]}`},
+		{"short secret", `{"url":"https://example.com","secret":"short","event_types":["push"]}`},
+		{"invalid scheme", `{"url":"ftp://example.com","secret":"abcdefghijklmnop","event_types":["push"]}`},
+		{"localhost", `{"url":"http://localhost/hook","secret":"abcdefghijklmnop","event_types":["push"]}`},
+		{"loopback ipv4", `{"url":"https://127.0.0.1/hook","secret":"abcdefghijklmnop","event_types":["push"]}`},
+		{"private 10.x", `{"url":"https://10.0.0.1/hook","secret":"abcdefghijklmnop","event_types":["push"]}`},
+		{"private 172.16.x", `{"url":"https://172.16.5.4/hook","secret":"abcdefghijklmnop","event_types":["push"]}`},
+		{"private 192.168.x", `{"url":"https://192.168.1.1/hook","secret":"abcdefghijklmnop","event_types":["push"]}`},
+		{"link-local", `{"url":"https://169.254.1.1/hook","secret":"abcdefghijklmnop","event_types":["push"]}`},
+		{"no host", `{"url":"https:///no-host","secret":"abcdefghijklmnop","event_types":["push"]}`},
+		{"ipv6 loopback", `{"url":"https://[::1]/hook","secret":"abcdefghijklmnop","event_types":["push"]}`},
 	}
 
 	for _, tc := range tests {
@@ -83,7 +92,7 @@ func TestWebhookLifecycle(t *testing.T) {
 	_, router := setupTestRouter(t)
 
 	// Create
-	body := `{"url":"https://example.com/hook","secret":"s","event_types":["push"]}`
+	body := `{"url":"https://example.com/hook","secret":"abcdefghijklmnop","event_types":["push"]}`
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/webhooks", bytes.NewBufferString(body))
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()

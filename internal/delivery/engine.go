@@ -86,11 +86,11 @@ func (eng *Engine) Deliver(ctx context.Context, webhook *model.Webhook, event *m
 	}
 
 	switch {
-	case resp.StatusCode >= 200 && resp.StatusCode < 300:
+	case resp.StatusCode >= http.StatusOK && resp.StatusCode < http.StatusMultipleChoices:
 		result.ShouldRetry = false
-	case resp.StatusCode == 429:
+	case resp.StatusCode == http.StatusTooManyRequests:
 		result.ShouldRetry = true
-	case resp.StatusCode >= 400 && resp.StatusCode < 500:
+	case resp.StatusCode >= http.StatusBadRequest && resp.StatusCode < http.StatusInternalServerError:
 		result.ShouldRetry = false
 	default:
 		result.ShouldRetry = true

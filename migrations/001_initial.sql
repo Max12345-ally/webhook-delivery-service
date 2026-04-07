@@ -51,6 +51,7 @@ CREATE INDEX idx_deliveries_status ON deliveries (status)
     WHERE status IN ('pending', 'delivering');
 
 CREATE INDEX idx_deliveries_webhook_id ON deliveries (webhook_id);
+CREATE INDEX idx_deliveries_event_id ON deliveries (event_id);
 
 -- Append-only log of delivery attempts
 CREATE TABLE delivery_attempts (

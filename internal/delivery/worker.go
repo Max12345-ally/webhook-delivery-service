@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"sync"
 	"time"
 
@@ -104,8 +105,10 @@ func (wp *WorkerPool) processDelivery(ctx context.Context, deliveryID string) {
 		slog.Error("failed to record attempt", "delivery_id", deliveryID, "error", err)
 	}
 
-	if !result.ShouldRetry || result.StatusCode >= 200 && result.StatusCode < 300 {
-		if result.Error == "" && result.StatusCode >= 200 && result.StatusCode < 300 {
+	isOK := result.StatusCode >= http.StatusOK && result.StatusCode < http.StatusMultipleChoices
+
+	if !result.ShouldRetry || isOK {
+		if result.Error == "" && isOK {
 			_ = wp.store.MarkDeliverySucceeded(ctx, deliveryID)
 			metrics.DeliveriesAttempted.WithLabelValues("succeeded").Inc()
 			slog.Info("delivery succeeded", "delivery_id", deliveryID, "status_code", result.StatusCode, "latency_ms", result.LatencyMs)
